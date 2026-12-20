@@ -1,4 +1,4 @@
-FROM node:22.23
+FROM node:22.24
 
 WORKDIR /usr/src/app
 
