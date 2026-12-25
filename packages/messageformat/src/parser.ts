@@ -193,7 +193,7 @@ function parseText(context: Context, specialHash = false): string {
   const toRemove = [];
 
   while (i < context.l) {
-    let char = msg.charCodeAt(i);
+    let char = context.msg.charCodeAt(i);
     if (
       char === CHAR_OPEN ||
       char === CHAR_CLOSE ||
@@ -226,7 +226,7 @@ function parseText(context: Context, specialHash = false): string {
       // Special Character
       // Escaping a special character will move forward the string until it finds the next
       // escape character (unless it's an escaped escape character)
-      while (++i < l) {
+      while (++i < context.l) {
         char = context.msg.charCodeAt(i);
 
         if (char === CHAR_ESCAPE) {
