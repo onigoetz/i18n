@@ -71,8 +71,11 @@ function expected(char: string, context: Context): SyntaxError {
   );
 }
 
+// charCodeAt is faster than codePointAt, and gives the same results here: every character
+// the parser looks for is in the BMP, so a surrogate half never matches one of them.
+// Past the end of the string it returns NaN, which also matches nothing.
 function get(context: Context): number {
-  return context.msg.codePointAt(context.i) ?? 0;
+  return context.msg.charCodeAt(context.i);
 }
 
 function isIdentifierChar(char: number): boolean {
@@ -86,23 +89,29 @@ function isIdentifierChar(char: number): boolean {
   );
 }
 
-function readIdentifier(context: Context): string {
-  const start = context.i;
+// The hot loops below copy context fields into locals and write `i` back once at the end;
+// that's noticeably faster than going through the context object for every character.
 
-  while (
-    context.i < context.l &&
-    isIdentifierChar(context.msg.codePointAt(context.i) ?? 0)
-  ) {
-    ++context.i;
+function readIdentifier(context: Context): string {
+  const { msg, l } = context;
+  const start = context.i;
+  let i = start;
+
+  while (i < l && isIdentifierChar(msg.charCodeAt(i))) {
+    ++i;
   }
 
-  return context.msg.substring(start, context.i);
+  context.i = i;
+  return msg.substring(start, i);
 }
 
 export function isWhitespaceChar(code: number): boolean {
+  // Fast path: below 0x85 only tab, line breaks and space are whitespace
+  if (code < 0x85) {
+    return code === 0x20 || (code >= 0x09 && code <= 0x0d);
+  }
+
   return (
-    (code >= 0x09 && code <= 0x0d) ||
-    code === 0x20 || // space
     code === 0x85 || // …
     code === 0xa0 || // NBSP
     code === 0x180e || // MONGOLIAN VOWEL SEPARATOR
@@ -122,12 +131,14 @@ export function isWhitespaceChar(code: number): boolean {
  * @param context
  */
 function skipSpace(context: Context): void {
-  while (
-    context.i < context.l &&
-    isWhitespaceChar(context.msg.codePointAt(context.i) ?? 0)
-  ) {
-    ++context.i;
+  const { msg, l } = context;
+  let i = context.i;
+
+  while (i < l && isWhitespaceChar(msg.charCodeAt(i))) {
+    ++i;
   }
+
+  context.i = i;
 }
 
 /**
@@ -173,13 +184,15 @@ function add(context: Context, token: Token): number {
  * @param specialHash
  */
 function parseText(context: Context, specialHash = false): string {
+  const { msg, l } = context;
   const start = context.i;
+  let i = start;
 
   // Stores all the escape characters to remove once we reached the end of the text
   const toRemove = [];
 
-  while (context.i < context.l) {
-    let char = get(context);
+  while (i < l) {
+    let char = msg.charCodeAt(i);
     if (
       char === CHAR_OPEN ||
       char === CHAR_CLOSE ||
@@ -189,39 +202,39 @@ function parseText(context: Context, specialHash = false): string {
     }
 
     if (char !== CHAR_ESCAPE) {
-      context.i++;
+      i++;
       continue;
     }
 
     // Since it's an escape, jump to the next character
-    ++context.i;
-    char = get(context);
+    ++i;
+    char = msg.charCodeAt(i);
 
     if (char === CHAR_ESCAPE) {
       // Escaped Escape Character
       // Remove one of the two escape characters
-      toRemove.unshift(context.i - start);
-      ++context.i;
+      toRemove.unshift(i - start);
+      ++i;
     } else if (
       char === CHAR_OPEN ||
       char === CHAR_CLOSE ||
       (specialHash && char === CHAR_SUB_VAR)
     ) {
-      toRemove.unshift(context.i - start - 1);
+      toRemove.unshift(i - start - 1);
 
       // Special Character
       // Escaping a special character will move forward the string until it finds the next
       // escape character (unless it's an escaped escape character)
-      while (++context.i < context.l) {
-        char = get(context);
+      while (++i < l) {
+        char = msg.charCodeAt(i);
 
         if (char === CHAR_ESCAPE) {
           // Always ignore the escape character itself
-          toRemove.unshift(context.i - start);
+          toRemove.unshift(i - start);
 
           // If we find a second escape character, we continue, otherwise we stop
-          ++context.i;
-          char = get(context);
+          ++i;
+          char = msg.charCodeAt(i);
           if (char !== CHAR_ESCAPE) {
             break;
           }
@@ -229,11 +242,12 @@ function parseText(context: Context, specialHash = false): string {
       }
     } else {
       // This is not escaping a special character, we keep it
-      ++context.i;
+      ++i;
     }
   }
 
-  let out = context.msg.substring(start, context.i);
+  context.i = i;
+  let out = msg.substring(start, i);
 
   // Remove all escapes from the final string
   for (const idx of toRemove) {
@@ -308,7 +322,7 @@ function parseSubmessages(
       throw expected("sub-message selector", context);
     }
 
-    if (isPlural && !PLURAL.exec(selector)) {
+    if (isPlural && !PLURAL.test(selector)) {
       throw expected(
         "selector to be one of 'zero', 'one', 'two', 'few', 'many', 'other' or '=' followed by a digit",
         context,
@@ -348,7 +362,7 @@ function parseOffset(context: Context): number {
     const start = context.i;
     while (
       context.i < context.l &&
-      isDigit(context.msg.codePointAt(context.i) ?? 0)
+      isDigit(context.msg.charCodeAt(context.i))
     ) {
       ++context.i;
     }
