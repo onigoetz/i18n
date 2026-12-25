@@ -22,6 +22,7 @@
   "scripts": {
     "build": "rslib build",
     "benchmark": "node benchmark.js",
+    "profile": "node profile-precise.mjs",
     "format": "biome format src",
     "check": "biome check src"
   }
