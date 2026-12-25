@@ -80,40 +80,57 @@ function parse(cond: string, context: Context): string {
     .replace(/ = /g, " == ");
 }
 
+// Each operand is computed two ways:
+// - fast: arithmetic, only valid for non-negative safe integers, which have no
+//   fraction digits (f = t = v = 0) and where `n % 10` equals the last digit.
+// - slow: from the string form, which handles decimals, strings like "1.0" whose
+//   trailing zeros matter for `v`, and every other edge case.
+// Fast values are numbers where the slow ones are strings. That is safe because the
+// rules only compare operands with == / != / < / > against numbers, which coerce.
 function printVars(context: Context): string {
-  const vars = [];
+  const vars: [name: string, fast: string, slow: string][] = [];
   if (context.i) {
-    vars.push("i = s[0]");
+    vars.push(["i", "n", "s[0]"]);
   }
   if (context.f || context.v) {
-    vars.push("f = s[1] || ''");
+    vars.push(["f", "0", "s[1] || ''"]);
   }
   if (context.t) {
-    vars.push("t = (s[1] || '').replace(/0+$/, '')");
+    vars.push(["t", "0", "(s[1] || '').replace(/0+$/, '')"]);
   }
   if (context.v) {
-    vars.push("v = f.length");
+    vars.push(["v", "0", "f.length"]);
   }
   if (context.v0) {
-    vars.push("v0 = !s[1]");
+    vars.push(["v0", "true", "!s[1]"]);
   }
   if (context.t0 || context.n10 || context.n100) {
-    vars.push("t0 = Number(s[0]) == n");
+    vars.push(["t0", "true", "Number(s[0]) == n"]);
   }
   for (const k in context) {
     if (/^.10+$/.test(k)) {
       const k0 = k.startsWith("n") ? "t0 && s[0]" : k[0];
-      vars.push(`${k} = ${k0}.slice(-${k.slice(2).length})`);
+      const digits = k.slice(2).length;
+      const fast = k.startsWith("f") ? "0" : `n % 1${"0".repeat(digits)}`;
+      vars.push([k, fast, `${k0}.slice(-${digits})`]);
     }
   }
   if (!vars.length) {
     return "";
   }
-  return `var ${["s = String(n).split('.')"].concat(vars).join(", ")}`;
-}
 
-function foldVars(str: string): string {
-  return `  ${str};`.replace(/(.{1,78})(,|$) ?/g, "$1$2\n      ");
+  const assign = (index: 1 | 2) =>
+    vars.map((v) => `    ${v[0]} = ${v[index]};`).join("\n");
+
+  return [
+    `  var s, ${vars.map((v) => v[0]).join(", ")};`,
+    `  if (typeof n === 'number' && n >= 0 && n <= ${Number.MAX_SAFE_INTEGER} && n % 1 === 0) {`,
+    assign(1),
+    "  } else {",
+    "    s = String(n).split('.');",
+    assign(2),
+    "  }",
+  ].join("\n");
 }
 
 function foldCond(str: string): string {
@@ -152,7 +169,7 @@ export default function makePlural(
   const context = {};
   const compiled = compile(context, rules);
 
-  const body = [foldVars(printVars(context)), foldCond(`return ${compiled}`)]
+  const body = [printVars(context), foldCond(`return ${compiled}`)]
     .filter((line) => !/^[\s;]*$/.test(line))
     .map((line) => line.replace(/\s+$/gm, ""))
     .join("\n");

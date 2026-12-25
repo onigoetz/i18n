@@ -73,3 +73,31 @@ describe("Ordinal rules", () => {
     testPluralData("ordinal", locale);
   }
 });
+
+// Non-negative integers take an arithmetic fast path. The same values passed as
+// strings always take the string-based path, so both must agree.
+describe("Integer fast path matches the string path", () => {
+  const values = Array.from({ length: 1201 }, (_, i) => i).concat([
+    1e4,
+    1e5,
+    1e6,
+    1e6 + 1,
+    2e6,
+    123456789,
+    Number.MAX_SAFE_INTEGER,
+  ]);
+
+  for (const type of ["cardinal", "ordinal"] as const) {
+    const data = combined.supplemental[`plurals-type-${type}`];
+    for (const locale of Object.keys(data)) {
+      test(`${type} ${locale}`, () => {
+        const fn = makePlural(data[locale as keyof typeof data]);
+        for (const value of values) {
+          expect(fn(value), String(value)).toEqual(
+            fn(String(value) as unknown as number),
+          );
+        }
+      });
+    }
+  }
+});
