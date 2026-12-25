@@ -1,4 +1,20 @@
-## Precise profiling through the V8 inspector (recommended)
+# Profiling
+
+How to find out where `@onigoetz/messageformat` and `@onigoetz/make-plural` spend their time.
+For throughput numbers, use `benchmark.js` instead; profilers slow the code down while they
+measure it.
+
+## Choosing a tool
+
+| Tool | Precision | Shows | Setup |
+| ---- | --------- | ----- | ----- |
+| [`profile` scripts](#the-profile-scripts) (recommended) | 50µs samples, exact call counts | Time per function and per line, calls and bytes per operation, flame graphs | None |
+| [`node --prof`](#node---prof) | ~5ms | Time per function, including C++ and builtins | None |
+| [pprof](#pprof) | ~2ms | Time per function, without native functions | `yarn add @datadog/pprof` |
+| [`perf`](#perf-linux-only) | Very detailed, but misses things under 1ms | Native stacks, kernel included | Linux, or Docker on macOS |
+| [Deopt Explorer](#deoptimizations) | n/a | Why V8 deoptimizes a function | `npm install --global dexnode` |
+
+## The `profile` scripts
 
 The `profile` scripts collect the same data Chrome DevTools does, through the
 [`node:inspector`](https://nodejs.org/api/inspector.html) API, without opening Chrome. On top
@@ -113,7 +129,11 @@ await profileAll({
 Keep setup work such as parsing or compiling plural rules outside `run()`, unless that work is
 what you want to profile.
 
-## Node profiling
+## Other profilers
+
+`profile.mjs` and `profile.sh` in this folder are the entry point for these tools.
+
+### `node --prof`
 
 - Easy to get started
 - Not very precise (minimum reported size is ~5ms)
@@ -124,7 +144,7 @@ node --prof profile.mjs
 node --prof-process --preprocess -j isolate*.log | speedscope -
 ```
 
-## pprof
+### pprof
 
 - Seems to uses slices of minimum 2ms
 - missing native / embedded functions (e.g. Intl APIs)
@@ -143,8 +163,7 @@ Links:
 - https://github.com/google/pprof
 - https://github.com/DataDog/pprof-nodejs (fork)
 
-
-## `perf` Linux Kernel module
+### `perf` (Linux only)
 
 - Super high level of details
 - Does not seem to report on things < 1ms
@@ -170,21 +189,7 @@ Links:
 - https://nodejs.org/en/docs/guides/diagnostics-flamegraph/#perf-output-issues
 - https://opeonikute.dev/posts/how-to-use-perf-on-macos
 
-
-
-## Node APIs
-
-APIs related to performance in Node.js
-
-- https://nodejs.org/dist/latest-v20.x/docs/api/diagnostics_channel.html
-- https://nodejs.org/api/perf_hooks.html#class-performanceentry
-- https://nodejs.org/api/tracing.html
-
-Node.js workgroup to improve performance tooling and integrations
-
-https://github.com/nodejs/diagnostics/tree/main
-
-## Deopt explorer
+### Deoptimizations
 
 Investigate v8 Deoptimizations
 
@@ -196,7 +201,21 @@ dexnode --out v8.log profile.js
 Links:
 - https://devblogs.microsoft.com/typescript/introducing-deopt-explorer/
 
-## Other tools
+## Further reading
+
+### Node APIs
+
+APIs related to performance in Node.js
+
+- https://nodejs.org/dist/latest-v20.x/docs/api/diagnostics_channel.html
+- https://nodejs.org/api/perf_hooks.html#class-performanceentry
+- https://nodejs.org/api/tracing.html
+
+Node.js workgroup to improve performance tooling and integrations
+
+https://github.com/nodejs/diagnostics/tree/main
+
+### Other tools
 
 - https://www.npmjs.com/package/flamebearer
 - https://www.npmjs.com/package/njstrace
@@ -204,7 +223,7 @@ Links:
 - https://www.npmjs.com/package/stackvis
 - https://github.com/spy-js/spy-js
 
-## APM Integrations
+### APM integrations
 
 > Could be used for research into how profiling is done in an APM tool
 
