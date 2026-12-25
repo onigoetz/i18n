@@ -100,10 +100,7 @@ function readIdentifier(context: Context): string {
   const start = context.i;
   let i = start;
 
-  while (
-    i < context.l &&
-    isIdentifierChar(context.msg.charCodeAt(i))
-  ) {
+  while (i < context.l && isIdentifierChar(context.msg.charCodeAt(i))) {
     ++i;
   }
 
@@ -139,10 +136,7 @@ export function isWhitespaceChar(code: number): boolean {
 function skipSpace(context: Context): void {
   let i = context.i;
 
-  while (
-    i < context.l &&
-    isWhitespaceChar(context.msg.charCodeAt(i))
-  ) {
+  while (i < context.l && isWhitespaceChar(context.msg.charCodeAt(i))) {
     ++i;
   }
 
