@@ -202,8 +202,6 @@ function parseText(context: Context, specialHash = false): string {
       // Remove one of the two escape characters
       toRemove.unshift(context.i - start);
       ++context.i;
-
-      console.log();
     } else if (
       char === CHAR_OPEN ||
       char === CHAR_CLOSE ||

@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 
 import parse from "./parser.js";
 import { MessageOpType, type Token } from "./types.js";
@@ -238,6 +238,16 @@ describe("parse()", () => {
       { t: MessageOpType.TEXT, v: " " },
       { t: MessageOpType.ARG, v: "2" },
     ] as Token[]);
+  });
+
+  test("does not write to the console when parsing escaped apostrophes", () => {
+    const log = vi.spyOn(console, "log").mockImplementation(() => {});
+    try {
+      expect(parse("It''s")).toEqual([{ t: MessageOpType.TEXT, v: "It's" }]);
+      expect(log).not.toHaveBeenCalled();
+    } finally {
+      log.mockRestore();
+    }
   });
 
   test("does not escape sometimes", () => {
