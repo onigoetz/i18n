@@ -71,11 +71,19 @@ function expected(char: string, context: Context): SyntaxError {
   );
 }
 
-// charCodeAt is faster than codePointAt, and gives the same results here: every character
-// the parser looks for is in the BMP, so a surrogate half never matches one of them.
-// Past the end of the string it returns NaN, which also matches nothing.
+/**
+ * Reads the UTF-16 code unit at `i`. Every character read goes through here.
+ *
+ * charCodeAt is faster than codePointAt, and gives the same results here: every character
+ * the parser looks for is in the BMP, so a surrogate half never matches one of them.
+ * Past the end of the string it returns NaN, which also matches nothing.
+ */
+function codeAt(msg: string, i: number): number {
+  return msg.charCodeAt(i); // NOSONAR: deliberate, see above
+}
+
 function get(context: Context): number {
-  return context.msg.charCodeAt(context.i);
+  return codeAt(context.msg, context.i);
 }
 
 function isIdentifierChar(char: number): boolean {
@@ -97,7 +105,7 @@ function readIdentifier(context: Context): string {
   const start = context.i;
   let i = start;
 
-  while (i < l && isIdentifierChar(msg.charCodeAt(i))) {
+  while (i < l && isIdentifierChar(codeAt(msg, i))) {
     ++i;
   }
 
@@ -134,7 +142,7 @@ function skipSpace(context: Context): void {
   const { msg, l } = context;
   let i = context.i;
 
-  while (i < l && isWhitespaceChar(msg.charCodeAt(i))) {
+  while (i < l && isWhitespaceChar(codeAt(msg, i))) {
     ++i;
   }
 
@@ -192,7 +200,7 @@ function parseText(context: Context, specialHash = false): string {
   const toRemove = [];
 
   while (i < l) {
-    let char = msg.charCodeAt(i);
+    let char = codeAt(msg, i);
     if (
       char === CHAR_OPEN ||
       char === CHAR_CLOSE ||
@@ -208,7 +216,7 @@ function parseText(context: Context, specialHash = false): string {
 
     // Since it's an escape, jump to the next character
     ++i;
-    char = msg.charCodeAt(i);
+    char = codeAt(msg, i);
 
     if (char === CHAR_ESCAPE) {
       // Escaped Escape Character
@@ -226,7 +234,7 @@ function parseText(context: Context, specialHash = false): string {
       // Escaping a special character will move forward the string until it finds the next
       // escape character (unless it's an escaped escape character)
       while (++i < l) {
-        char = msg.charCodeAt(i);
+        char = codeAt(msg, i);
 
         if (char === CHAR_ESCAPE) {
           // Always ignore the escape character itself
@@ -234,7 +242,7 @@ function parseText(context: Context, specialHash = false): string {
 
           // If we find a second escape character, we continue, otherwise we stop
           ++i;
-          char = msg.charCodeAt(i);
+          char = codeAt(msg, i);
           if (char !== CHAR_ESCAPE) {
             break;
           }
@@ -362,7 +370,7 @@ function parseOffset(context: Context): number {
     const start = context.i;
     while (
       context.i < context.l &&
-      isDigit(context.msg.charCodeAt(context.i))
+      isDigit(get(context))
     ) {
       ++context.i;
     }
