@@ -368,10 +368,7 @@ function parseOffset(context: Context): number {
     context.i += 7;
 
     const start = context.i;
-    while (
-      context.i < context.l &&
-      isDigit(get(context))
-    ) {
+    while (context.i < context.l && isDigit(get(context))) {
       ++context.i;
     }
 
