@@ -8,11 +8,13 @@
     "@phensley/plurals": "1.16.0",
     "@rslib/core": "^1.0.0",
     "make-plural": "8.2.0",
-    "speedscope": "1.25.0"
+    "speedscope": "1.25.0",
+    "test-cldr-data": "1.0.0"
   },
   "scripts": {
     "build": "rslib build",
     "benchmark": "node benchmark.js",
+    "profile": "node profile.mjs",
     "format": "biome format src",
     "check": "biome check src"
   }
