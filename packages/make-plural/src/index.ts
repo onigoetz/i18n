@@ -87,8 +87,10 @@ function parse(cond: string, context: Context): string {
 //   trailing zeros matter for `v`, and every other edge case.
 // Fast values are numbers where the slow ones are strings. That is safe because the
 // rules only compare operands with == / != / < / > against numbers, which coerce.
-function printVars(context: Context): string {
-  const vars: [name: string, fast: string, slow: string][] = [];
+type Var = [name: string, fast: string, slow: string];
+
+function operandVars(context: Context): Var[] {
+  const vars: Var[] = [];
   if (context.i) {
     vars.push(["i", "n", "s[0]"]);
   }
@@ -107,6 +109,12 @@ function printVars(context: Context): string {
   if (context.t0 || context.n10 || context.n100) {
     vars.push(["t0", "true", "Number(s[0]) == n"]);
   }
+  return vars;
+}
+
+// Last digits of an operand, such as `i10` for `i % 10` or `n100` for `n % 100`
+function moduloVars(context: Context): Var[] {
+  const vars: Var[] = [];
   for (const k in context) {
     if (/^.10+$/.test(k)) {
       const k0 = k.startsWith("n") ? "t0 && s[0]" : k[0];
@@ -115,6 +123,11 @@ function printVars(context: Context): string {
       vars.push([k, fast, `${k0}.slice(-${digits})`]);
     }
   }
+  return vars;
+}
+
+function printVars(context: Context): string {
+  const vars = operandVars(context).concat(moduloVars(context));
   if (!vars.length) {
     return "";
   }
