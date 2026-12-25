@@ -97,16 +97,18 @@ function isIdentifierChar(char: number): boolean {
 // that's noticeably faster than going through the context object for every character.
 
 function readIdentifier(context: Context): string {
-  const { msg, l } = context;
   const start = context.i;
   let i = start;
 
-  while (i < l && isIdentifierChar(msg.charCodeAt(i))) {
+  while (
+    i < context.l &&
+    isIdentifierChar(context.msg.charCodeAt(i))
+  ) {
     ++i;
   }
 
   context.i = i;
-  return msg.substring(start, i);
+  return context.msg.substring(start, i);
 }
 
 export function isWhitespaceChar(code: number): boolean {
@@ -135,10 +137,12 @@ export function isWhitespaceChar(code: number): boolean {
  * @param context
  */
 function skipSpace(context: Context): void {
-  const { msg, l } = context;
   let i = context.i;
 
-  while (i < l && isWhitespaceChar(msg.charCodeAt(i))) {
+  while (
+    i < context.l &&
+    isWhitespaceChar(context.msg.charCodeAt(i))
+  ) {
     ++i;
   }
 
@@ -188,14 +192,13 @@ function add(context: Context, token: Token): number {
  * @param specialHash
  */
 function parseText(context: Context, specialHash = false): string {
-  const { msg, l } = context;
   const start = context.i;
   let i = start;
 
   // Stores all the escape characters to remove once we reached the end of the text
   const toRemove = [];
 
-  while (i < l) {
+  while (i < context.l) {
     let char = msg.charCodeAt(i);
     if (
       char === CHAR_OPEN ||
@@ -212,7 +215,7 @@ function parseText(context: Context, specialHash = false): string {
 
     // Since it's an escape, jump to the next character
     ++i;
-    char = msg.charCodeAt(i);
+    char = context.msg.charCodeAt(i);
 
     if (char === CHAR_ESCAPE) {
       // Escaped Escape Character
@@ -230,7 +233,7 @@ function parseText(context: Context, specialHash = false): string {
       // Escaping a special character will move forward the string until it finds the next
       // escape character (unless it's an escaped escape character)
       while (++i < l) {
-        char = msg.charCodeAt(i);
+        char = context.msg.charCodeAt(i);
 
         if (char === CHAR_ESCAPE) {
           // Always ignore the escape character itself
@@ -238,7 +241,7 @@ function parseText(context: Context, specialHash = false): string {
 
           // If we find a second escape character, we continue, otherwise we stop
           ++i;
-          char = msg.charCodeAt(i);
+          char = context.msg.charCodeAt(i);
           if (char !== CHAR_ESCAPE) {
             break;
           }
@@ -251,7 +254,7 @@ function parseText(context: Context, specialHash = false): string {
   }
 
   context.i = i;
-  let out = msg.substring(start, i);
+  let out = context.msg.substring(start, i);
 
   // Remove all escapes from the final string
   for (const idx of toRemove) {
