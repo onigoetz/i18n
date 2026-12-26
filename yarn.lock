@@ -441,7 +441,7 @@ __metadata:
     "@biomejs/biome": "npm:2.6.12"
     benchmark: "npm:2.1.4"
     publint: "npm:^0.3.21"
-    systeminformation: "npm:5.33.39"
+    systeminformation: "npm:5.33.40"
   languageName: unknown
   linkType: soft
 
@@ -2602,12 +2602,12 @@ __metadata:
   languageName: node
   linkType: hard
 
-"systeminformation@npm:5.33.39":
-  version: 5.33.39
-  resolution: "systeminformation@npm:5.33.39"
+"systeminformation@npm:5.33.40":
+  version: 5.33.40
+  resolution: "systeminformation@npm:5.33.40"
   bin:
     systeminformation: lib/cli.js
-  checksum: 10c0/8b86de0c5d2e8793a7346d30fe4037667ca8e620abcc4f15468c3e43a3e525f7ae1204b625fb78abd11147ce4969b88689843c69efdcaa77e639b2c12e04862a
+  checksum: 10c0/1c6fb98a149e05cfaa3908bc607b6b9fd1169ea7995170ed05b592f3d0362df0ed57d9d9f28d5d78de1d7ae29b16a0f457f986e5d48ea156d8b731735f16fe91
   conditions: (os=darwin | os=linux | os=win32 | os=freebsd | os=openbsd | os=netbsd | os=sunos | os=android)
   languageName: node
   linkType: hard
