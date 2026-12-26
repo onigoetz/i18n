@@ -1,4 +1,4 @@
-import run from "./src/onigoetz-messageformat-initial-make.mjs";
+import run from "./src/onigoetz-messageformat-oni-make.js";
 
 const message = `Yo, {firstName} {lastName} has {numBooks} {numBooks, plural, one {book} other {books}}.`;
 const options = {

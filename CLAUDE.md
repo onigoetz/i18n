@@ -36,6 +36,8 @@ cd packages/benchmark-messageformat && node benchmark.js
 cd packages/benchmark-plural && node benchmark.js
 ```
 
+Add `--write-readme` to save the results to the package README; without it they are only printed.
+
 `@onigoetz/intl-formatters` tests set `NODE_ICU_DATA` to `full-icu` — run them through the package script, not bare `vitest`, or locale output will differ.
 
 ## Architecture

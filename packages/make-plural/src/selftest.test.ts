@@ -1,8 +1,10 @@
-import ordinals from "test-cldr-data/supplemental_ordinals.json";
+import ordinals from "test-cldr-data/supplemental_ordinals.json" with {
+  type: "json",
+};
 import plurals from "test-cldr-data/supplemental_plurals.json" with {
   type: "json",
 };
-import { describe, expect, test } from "vitest" with { type: "json" };
+import { describe, expect, test } from "vitest";
 
 import makePlural from "./index.js";
 
