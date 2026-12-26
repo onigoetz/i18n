@@ -34,7 +34,7 @@ function parse(cond: string, context: Context): string {
     return "n == 1 && v0";
   }
   return cond
-    .replace(/([tv]) (!?)= 0/g, (m, sym, noteq) => {
+    .replace(/([tv]) (!?)= 0/g, (_m, sym, noteq) => {
       const sn = `${sym}0`;
       context[sn] = 1;
       return noteq ? `!${sn}` : sn;
@@ -43,7 +43,7 @@ function parse(cond: string, context: Context): string {
       context[m] = 1;
       return m;
     })
-    .replace(/([fin]) % (10+)/g, (m, sym, num) => {
+    .replace(/([fin]) % (10+)/g, (_m, sym, num) => {
       const sn = sym + num;
       context[sn] = 1;
       return sn;
@@ -60,7 +60,7 @@ function parse(cond: string, context: Context): string {
       const joined = x.split(",").join(` || ${se}`);
       return `(${se}${joined})`;
     })
-    .replace(/(\w+) (!?)= (\d+)\.\.(\d+)/g, (m, sym, noteq, x0, x1) => {
+    .replace(/(\w+) (!?)= (\d+)\.\.(\d+)/g, (_m, sym, noteq, x0, x1) => {
       if (Number(x0) + 1 === Number(x1)) {
         return noteq
           ? `${sym} != ${x0} && ${sym} != ${x1}`
@@ -152,13 +152,11 @@ function foldCond(str: string): string {
 
 function compile(context: Context, rules: Rules): string {
   const cases = [];
-  for (const r in rules) {
-    if (rules.hasOwnProperty(r)) {
-      const cond = rules[r].trim().split(/\s*@\w*/)[0];
-      const cat = r.replace("pluralRule-count-", "");
-      if (cond) {
-        cases.push([parse(cond, context), cat]);
-      }
+  for (const r of Object.keys(rules)) {
+    const cond = rules[r].trim().split(/\s*@\w*/)[0];
+    const cat = r.replace("pluralRule-count-", "");
+    if (cond) {
+      cases.push([parse(cond, context), cat]);
     }
   }
 

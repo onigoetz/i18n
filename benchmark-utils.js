@@ -90,6 +90,11 @@ async function runAll(...suites) {
     run(name, args);
   }
 
+  if (!process.argv.includes("--write-readme")) {
+    console.log("Pass --write-readme to save these results to README.md");
+    return;
+  }
+
   const content = fs.readFileSync("README.md", {encoding: "utf-8"});
 
   const splitContent = content.split("> Benchmarks run on");

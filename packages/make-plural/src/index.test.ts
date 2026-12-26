@@ -1,5 +1,7 @@
-import plurals from "test-cldr-data/supplemental_plurals.json";
-import { expect, test } from "vitest" with { type: "json" };
+import plurals from "test-cldr-data/supplemental_plurals.json" with {
+  type: "json",
+};
+import { expect, test } from "vitest";
 
 import makePlural, { type Rules } from "./index.js";
 
