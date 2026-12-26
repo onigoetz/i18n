@@ -180,7 +180,12 @@ export default function makePlural(
   const context = {};
   const compiled = compile(context, rules);
 
-  const body = [printVars(context), foldCond(`return ${compiled}`)]
+  // CLDR operands use the absolute value. Numbers are negated so they can
+  // still take the fast path, strings lose their leading "-".
+  const abs =
+    "  if (n < 0) n = typeof n === 'number' ? -n : String(n).slice(1);";
+
+  const body = [abs, printVars(context), foldCond(`return ${compiled}`)]
     .filter((line) => !/^[\s;]*$/.test(line))
     .map((line) => line.replace(/\s+$/gm, ""))
     .join("\n");
