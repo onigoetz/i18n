@@ -150,3 +150,43 @@ test("SI Cardinal Plurals", () => {
   expect(m(1.1)).toEqual("other");
   expect(m(100)).toEqual("other");
 });
+
+// CLDR plural operands use the absolute value of the number
+test("Negative numbers get the category of their absolute value", () => {
+  const ar = makePlural(plurals.supplemental["plurals-type-cardinal"].ar);
+  expect(ar(-3)).toEqual("few");
+  expect(ar(-11)).toEqual("many");
+  expect(ar("-3" as unknown as number)).toEqual("few");
+
+  const en = makePlural(enCardinal);
+  expect(en(-1)).toEqual("one");
+  expect(en("-1.0" as unknown as number)).toEqual("other");
+
+  const fr = makePlural(plurals.supplemental["plurals-type-cardinal"].fr);
+  expect(fr(-1.5)).toEqual("one");
+
+  const ordinal = makePlural(enOrdinal);
+  expect(ordinal(-21)).toEqual("one");
+  expect(ordinal(-33)).toEqual("few");
+});
+
+test("Every locale treats -x like x", () => {
+  const values = [
+    0, 1, 2, 3, 5, 6, 11, 12, 21, 22, 101, 111, 1000000, 0.5, 1.5, 2.5, 10.1,
+  ];
+  const strings = ["1.0", "1.50", "3.00", "21.1"];
+  const cardinal: { [locale: string]: Rules } =
+    plurals.supplemental["plurals-type-cardinal"];
+
+  for (const locale of Object.keys(cardinal)) {
+    const m = makePlural(cardinal[locale]);
+    for (const v of values) {
+      expect(m(-v), `${locale} -${v}`).toEqual(m(v));
+    }
+    for (const s of strings) {
+      expect(m(`-${s}` as unknown as number), `${locale} -"${s}"`).toEqual(
+        m(s as unknown as number),
+      );
+    }
+  }
+});
